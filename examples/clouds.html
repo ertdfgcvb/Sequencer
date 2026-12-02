@@ -37,10 +37,13 @@
 			scaleMode : 'cover',
 		})
 
-		s.size(window.innerWidth, window.innerHeight)
-		window.addEventListener('resize', () => {
+		// A drag across the full width covers the whole sequence
+		function fit() {
 			s.size(window.innerWidth, window.innerHeight)
-		})
+			s.config.pixelsPerFrame = window.innerWidth / s.list.length
+		}
+		fit()
+		window.addEventListener('resize', fit)
 
 	</script>
 </html>
