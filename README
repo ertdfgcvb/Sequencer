@@ -91,6 +91,8 @@ Changelog:
     - pointer events (mouse, touch and pen)
     - add destroy()
     - add loop 'none'
+    - drag respects the loop option
+    - reverse sequences (from > to)
     - fix autoLoad 'first' skipping an image
     - fix loading stalling on image errors
     - fix drag wrap-around and hover mapping on scaled canvas
