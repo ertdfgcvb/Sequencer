@@ -193,12 +193,9 @@ class S{
 		const ox = (cw/2 - iw/2)
 		const oy = (ch/2 - ih/2)
 
-		this.ctx.save()
-		this.ctx.scale(this.ctx.canvas.width / cw, this.ctx.canvas.height / ch)
 		this.ctx.clearRect(0, 0, cw, ch)                       // Clear background to support images with alpha
 		this.ctx.imageSmoothingEnabled = this.config.smoothing // Needs to be set before draw?
 		this.ctx.drawImage(img, 0, 0, img.width, img.height, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih))
-		this.ctx.restore()
 	}
 
 	size(w, h) {
@@ -210,6 +207,8 @@ class S{
 		c.style.height = h + 'px'
 		this.w = w
 		this.h = h
+		// Resizing resets the context, so the transform is set once here
+		this.ctx.setTransform(c.width / w, 0, 0, c.height / h, 0, 0)
 		this.drawImage()
 	}
 }
