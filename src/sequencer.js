@@ -135,6 +135,8 @@ class S{
 		const ch = this.ctx.canvas.height / r
 		const ca = cw / ch
 		const img = this.images[id]
+		// Skip images still loading or broken (drawImage throws on broken ones)
+		if (!img.complete || img.naturalWidth === 0) return
 		const ia = img.width / img.height
 		let iw, ih
 
@@ -339,13 +341,7 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 		if (next >= to) return
 		const id = next++
 		const img = new Image()
-		img.onload = e => {
-			if (typeof imageLoadCallback === 'function') imageLoadCallback({
-				id    : id,
-				img   : img,
-				count : ++count,
-				total : list.length
-			})
+		const done = () => {
 			if (count < to) {
 				loadNext()
 			} else if (typeof queueCompleteCallback === 'function') {
@@ -354,8 +350,19 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 				})
 			}
 		}
+		img.onload = e => {
+			if (typeof imageLoadCallback === 'function') imageLoadCallback({
+				id    : id,
+				img   : img,
+				count : ++count,
+				total : list.length
+			})
+			done()
+		}
 		img.onerror = e => {
 			console.error('Error with: ' + list[id])
+			count++
+			done()
 		}
 		img.src = list[id]
 		images[id] = img
