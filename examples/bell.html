@@ -17,23 +17,38 @@
 			canvas:active {
 				cursor: grabbing;
 			}
+			#progress {
+				position: fixed;
+				left: 0;
+				bottom: 0;
+				width: 0;
+				height: 2px;
+				background-color: rgb(255,255,255);
+				mix-blend-mode: difference; /* visible on dark and bright images */
+				transition: opacity 0.5s;
+			}
 		</style>
 	</head>
 	<body>
 		<canvas></canvas>
+		<div id="progress"></div>
 	</body>
 	<script type="module">
 
 		import Sequencer from '../dist/sequencer.js'
 
+		const progress = document.querySelector('#progress')
+
 		// Drag to rotate
 		const s = Sequencer.make({
-			canvas    : document.querySelector('canvas'),
-			from      : 'sequences/bell/DSC04929.JPG',
-			to        : 'sequences/bell/DSC05003.JPG',
-			playMode  : 'drag',
-			direction : '-x',
-			scaleMode : 'cover',
+			canvas        : document.querySelector('canvas'),
+			from          : 'sequences/bell/DSC04929.JPG',
+			to            : 'sequences/bell/DSC05003.JPG',
+			playMode      : 'drag',
+			direction     : '-x',
+			scaleMode     : 'cover',
+			imageLoad     : e => progress.style.width = (e.count / e.total * 100) + '%',
+			queueComplete : () => progress.style.opacity = 0,
 		})
 
 		s.size(window.innerWidth, window.innerHeight)
