@@ -165,6 +165,15 @@ class S{
 		this.raf = 0;
 		this.destroyed = false;
 		this.ctx = this.config.canvas.getContext('2d');
+		// Restored by destroy(), so a new sequencer can reuse the canvas
+		const c = this.ctx.canvas;
+		this.canvasState = {
+			width       : c.width,
+			height      : c.height,
+			styleWidth  : c.style.width,
+			styleHeight : c.style.height,
+			touchAction : c.style.touchAction
+		};
 		// Take the provided list or build one with 'from' and 'to'
 		this.list = this.config.list.length > 0 ?
 					[...this.config.list] :
@@ -224,7 +233,17 @@ class S{
 		cancelAnimationFrame(this.raf);
 		for (const [el, type, fn] of this.listeners) el.removeEventListener(type, fn);
 		this.listeners = [];
-		if (this.ownCanvas) this.ctx.canvas.remove();
+		const c = this.ctx.canvas;
+		if (this.ownCanvas) {
+			c.remove();
+		} else {
+			const st = this.canvasState;
+			c.width = st.width;
+			c.height = st.height;
+			c.style.width = st.styleWidth;
+			c.style.height = st.styleHeight;
+			c.style.touchAction = st.touchAction;
+		}
 		const i = instances.indexOf(this);
 		if (i != -1) instances.splice(i, 1);
 	}
