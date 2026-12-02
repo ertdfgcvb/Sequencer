@@ -102,7 +102,8 @@ class S{
 				const dt = t - pt
 				if (dt >= this.config.interval) {
 					this.nextImage()
-					pt = Math.max(t, t - (dt - this.config.interval))
+					// Keep the remainder to avoid drift
+					pt = this.config.interval > 0 ? t - dt % this.config.interval : t
 				}
 				requestAnimationFrame(loop)
 			}
