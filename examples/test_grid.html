@@ -6,12 +6,13 @@
 		<style type="text/css">
 			body   {
 				margin: 0;
-				padding: 0;
+				padding: 4px;
+				display: flex;
+				flex-wrap: wrap;
+				gap: 4px;
 			}
 			canvas {
 				display: block;
-				float: left;
-				margin: 1em;
 			}
 		</style>
 	</head>
@@ -20,22 +21,32 @@
 
 		import Sequencer from '../dist/sequencer.js';
 
-		for (let i=0; i<30; i++){
+		const sequences = [
+			['sequences/pig/DSC04701.JPG',             'sequences/pig/DSC04775.JPG'],
+			['sequences/bell/DSC04929.JPG',            'sequences/bell/DSC05003.JPG'],
+			['sequences/footballer/DSC04777.JPG',      'sequences/footballer/DSC04851.JPG'],
+			['sequences/marble/DSC04853.JPG',          'sequences/marble/DSC04927.JPG'],
+			['sequences/clouds/1.jpg',                 'sequences/clouds/116.jpg'],
+			['sequences/parisienne/dsc09467.jpg',      'sequences/parisienne/dsc09563.jpg'],
+		]
+
+		for (let i=0; i<60; i++){
+			const [from, to] = sequences[i % sequences.length]
 			const c = document.createElement('canvas');
 			c.width  = 200;
 			c.height = 150;
 			document.body.appendChild(c);
 			const s = Sequencer.make({
 				canvas           : c,
-				from             : 'sequences/pig/DSC04701.JPG',
-				to               : 'sequences/pig/DSC04775.JPG',
+				from             : from,
+				to               : to,
 				direction        : "-x",
 				playMode         : "auto",
 				scaleMode        : "cover",
 				loop             : i % 2 === 0 ? "pong" : "loop",
 				fitFirstImage    : false,
 				showLoadedImages : false,
-				hiDPI           : true,
+				hiDPI            : true,
 				imageLoad        : function(e){
 					//console.log("[id: " + e.id + "] " + e.count + "/" + e.total);
 				},
