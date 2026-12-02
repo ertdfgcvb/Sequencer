@@ -362,7 +362,14 @@ function relativeMove(self, e) {
 
 	let id = self.pointer.currentId + Math.floor(dist / self.config.pixelsPerFrame)
 	if (self.config.loop === 'none') {
-		id = constrain(id, 0, t - 1)
+		const clamped = constrain(id, 0, t - 1)
+		// Re-anchor at the edge, so reversing responds without first undoing the overshoot
+		if (clamped != id) {
+			self.pointer.currentId = clamped
+			self.pointer.x = p.x
+			self.pointer.y = p.y
+		}
+		id = clamped
 	} else if (self.config.loop === 'pong') {
 		// Triangle wave: 0..t-1..0
 		const p2 = 2 * (t - 1) || 1
