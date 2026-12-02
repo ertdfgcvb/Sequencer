@@ -12,8 +12,8 @@ In the first case the parser tries to figure out the filename pattern:
 
 ```js
 const s1 = Sequencer.make({
-	from : 'pics/pig/DSC04701.JPG',
-	to   : 'pics/pig/DSC04775.JPG',
+	from : 'sequences/pig/DSC04701.JPG',
+	to   : 'sequences/pig/DSC04775.JPG',
 })
 ```
 
@@ -21,8 +21,8 @@ const s1 = Sequencer.make({
 
 ```js
 const s2 = Sequencer.make({
-	from : 'pics/dog/1.png',
-	to   : 'pics/dog/100.png',
+	from : 'sequences/dog/1.png',
+	to   : 'sequences/dog/100.png',
 })
 ```
 
@@ -50,8 +50,8 @@ With `area` the hover (and the drag start) is limited to a rect, defined in imag
 
 ```js
 const s4 = Sequencer.make({
-	from     : 'pics/parisienne/dsc09467.jpg',
-	to       : 'pics/parisienne/dsc09563.jpg',
+	from     : 'sequences/parisienne/dsc09467.jpg',
+	to       : 'sequences/parisienne/dsc09563.jpg',
 	playMode : 'hover',
 	area     : {x:160, y:440, w:620, h:130},
 	showArea : true,
