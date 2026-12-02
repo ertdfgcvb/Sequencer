@@ -53,6 +53,7 @@ class S{
 			document.body.appendChild(c)
 			this.config.canvas = c
 			this.config.fitFirstImage = true
+			this.ownCanvas = true
 		}
 
 		this.pointer = {x:0, y:0, down:false}
@@ -62,6 +63,10 @@ class S{
 		this.axis = /y/.test(this.config.direction) ? 'y' : 'x'
 		this.lastLoaded = -1
 		this.pongSign = 1
+		this.loaders = []
+		this.listeners = []
+		this.raf = 0
+		this.destroyed = false
 		this.ctx = this.config.canvas.getContext('2d')
 		// Take the provided list or build one with 'from' and 'to'
 		this.list = this.config.list.length > 0 ?
@@ -71,7 +76,7 @@ class S{
 		this.size(this.ctx.canvas.width, this.ctx.canvas.height)
 
 		if (this.config.autoLoad == 'first') {
-			new Preloader(this.images, this.list, 0, 1, imageLoad.bind(null, this))
+			this.loaders.push(new Preloader(this.images, this.list, 0, 1, imageLoad.bind(null, this)))
 		} else if (this.config.autoLoad == 'all') {
 			this.load()
 		}
@@ -82,20 +87,20 @@ class S{
 			console.log("load() can be called only once.")
 		}
 
-		new Preloader(this.images, this.list, this.images.length, this.list.length, imageLoad.bind(null, this), queueComplete.bind(null, this))
+		this.loaders.push(new Preloader(this.images, this.list, this.images.length, this.list.length, imageLoad.bind(null, this), queueComplete.bind(null, this)))
 	}
 
 	run() {
 		const c = this.ctx.canvas
 		if (this.config.playMode === 'hover') {
 			c.style.touchAction = 'none' // no scroll while scrubbing on touch
-			c.addEventListener('pointermove', absoluteMove.bind(null, this))
+			this.listen(c, 'pointermove', absoluteMove.bind(null, this))
 		} else if (this.config.playMode === 'drag') {
 			c.style.touchAction = 'none'
-			c.addEventListener('pointermove', relativeMove.bind(null, this))
-			c.addEventListener('pointerdown', pointerDown.bind(null, this))
-			c.addEventListener('pointerup', pointerUp.bind(null, this))
-			c.addEventListener('pointercancel', pointerUp.bind(null, this))
+			this.listen(c, 'pointermove', relativeMove.bind(null, this))
+			this.listen(c, 'pointerdown', pointerDown.bind(null, this))
+			this.listen(c, 'pointerup', pointerUp.bind(null, this))
+			this.listen(c, 'pointercancel', pointerUp.bind(null, this))
 		} else if (this.config.playMode === 'auto') {
 			let pt = 0
 			const loop = t => {
@@ -105,10 +110,26 @@ class S{
 					// Keep the remainder to avoid drift
 					pt = this.config.interval > 0 ? t - dt % this.config.interval : t
 				}
-				requestAnimationFrame(loop)
+				this.raf = requestAnimationFrame(loop)
 			}
-			requestAnimationFrame(loop)
+			this.raf = requestAnimationFrame(loop)
 		}
+	}
+
+	listen(el, type, fn) {
+		el.addEventListener(type, fn)
+		this.listeners.push([el, type, fn])
+	}
+
+	destroy() {
+		this.destroyed = true
+		for (const l of this.loaders) l.cancel()
+		cancelAnimationFrame(this.raf)
+		for (const [el, type, fn] of this.listeners) el.removeEventListener(type, fn)
+		this.listeners = []
+		if (this.ownCanvas) this.ctx.canvas.remove()
+		const i = instances.indexOf(this)
+		if (i != -1) instances.splice(i, 1)
 	}
 
 	nextImage(loop) {
@@ -120,6 +141,10 @@ class S{
 				this.current = this.images.length-1
 			} else if (this.current <= 0) {
 				this.pongSign = 1
+		this.loaders = []
+		this.listeners = []
+		this.raf = 0
+		this.destroyed = false
 				this.current = 0
 			}
 			this.drawImage(this.current)
@@ -192,6 +217,7 @@ class S{
 // -- Callback functions for the sequencer object -----------------------------------
 
 function imageLoad(self, e) {
+	if (self.destroyed) return
 	if (e.id > self.lastLoaded && self.config.showLoadedImages) { // to not have a back and forward hickup… but some images will be skipped
 		self.current = e.id
 		self.drawImage(e.id)
@@ -303,8 +329,19 @@ function absoluteMove(self, e) {
 // Loads list[from..to-1] into images[from..to-1]
 function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallback) {
 	const concurrentLoads = Math.min(to - from, 4)
+	const pending = new Set()
 	let next = from
 	let count = from
+
+	this.cancel = () => {
+		next = to
+		for (const img of pending) {
+			img.onload = img.onerror = null
+			img.src = ''
+		}
+		pending.clear()
+	}
+
 	for (let i=0; i<concurrentLoads; i++) loadNext()
 
 	function loadNext() {
@@ -321,6 +358,7 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 			}
 		}
 		img.onload = e => {
+			pending.delete(img)
 			if (typeof imageLoadCallback === 'function') imageLoadCallback({
 				id    : id,
 				img   : img,
@@ -330,12 +368,14 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 			done()
 		}
 		img.onerror = e => {
+			pending.delete(img)
 			console.error('Error with: ' + list[id])
 			count++
 			done()
 		}
 		img.src = list[id]
 		images[id] = img
+		pending.add(img)
 	}
 }
 
