@@ -15,6 +15,13 @@
 	</head>
 	<body>
 		<canvas width="800" height="450"></canvas>
+		<label>scaleMode
+			<select id="scaleMode">
+				<option>cover</option>
+				<option>contain</option>
+				<option>auto</option>
+			</select>
+		</label>
 		<label>loop
 			<select id="loop">
 				<option>loop</option>
@@ -41,6 +48,7 @@
 
 		const canvas = document.querySelector('canvas')
 		const ui = {
+			scaleMode  : document.querySelector('#scaleMode'),
 			loop       : document.querySelector('#loop'),
 			direction  : document.querySelector('#direction'),
 			dragAmount : document.querySelector('#dragAmount'),
@@ -56,12 +64,17 @@
 				from       : 'pics/footballer/DSC04777.JPG',
 				to         : 'pics/footballer/DSC04851.JPG',
 				playMode   : 'drag',
+				scaleMode  : ui.scaleMode.value,
 				loop       : ui.loop.value,
 				direction  : ui.direction.value,
 				dragAmount : Number(ui.dragAmount.value),
 			})
 		}
 
+		ui.scaleMode.addEventListener('change', e => {
+			s.config.scaleMode = e.target.value
+			s.drawImage()
+		})
 		ui.loop.addEventListener('change', make)
 		ui.direction.addEventListener('change', make)
 		ui.dragAmount.addEventListener('input', e => {
