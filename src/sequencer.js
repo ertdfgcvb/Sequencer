@@ -2,7 +2,7 @@
  * Sequencer - A fast(?) fullscreen image-sequence player.
  * See README or visit github (link below) for details.
  * @copyright 2012-21
- * @version 3.0.1
+ * @version 3.1.0
  * @author Andreas Gysin
  *         https://ertdfgcvb.xyz
  *         https://github.com/ertdfgcvb/Sequencer

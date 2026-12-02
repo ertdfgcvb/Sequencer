@@ -87,6 +87,17 @@ How to use:
 --------------------------------------------------------------------------------
 Changelog:
 
+      3.1.0
+    - pointer events (mouse, touch and pen)
+    - add destroy()
+    - add loop 'none'
+    - fix autoLoad 'first' skipping an image
+    - fix loading stalling on image errors
+    - fix drag wrap-around and hover mapping on scaled canvas
+    - fix parser for unpadded sequences starting at 0
+    - fix package.json syntax
+    - decode images while preloading
+
       3.0.1
     - fix bug (last image not loaded)
     - add makefile
