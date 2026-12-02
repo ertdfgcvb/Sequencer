@@ -357,8 +357,8 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 				})
 			}
 		}
-		img.onload = e => {
-			pending.delete(img)
+		const loaded = () => {
+			if (!pending.delete(img)) return // cancelled
 			if (typeof imageLoadCallback === 'function') imageLoadCallback({
 				id    : id,
 				img   : img,
@@ -367,8 +367,10 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 			})
 			done()
 		}
+		// Decode off the main thread now, so the first draw doesn't stall
+		img.onload = e => img.decode().catch(() => {}).then(loaded)
 		img.onerror = e => {
-			pending.delete(img)
+			if (!pending.delete(img)) return
 			console.error('Error with: ' + list[id])
 			count++
 			done()
