@@ -59,6 +59,7 @@ class S{
 		this.current = -1
 		this.images = []
 		this.directionSign = /-/.test(this.config.direction) ? -1 : 1
+		this.axis = /y/.test(this.config.direction) ? 'y' : 'x'
 		this.lastLoaded = -1
 		this.pongSign = 1
 		this.ctx = this.config.canvas.getContext('2d')
@@ -129,7 +130,7 @@ class S{
 
 	drawImage(id) {
 		if (id === undefined) id = this.current
-		if (id < 0 || id >= this.images.length) return
+		if (!(id >= 0 && id < this.images.length)) return // also catches NaN
 		const r = this.config.hiDPI ? window.devicePixelRatio : 1
 		const cw = this.ctx.canvas.width / r
 		const ch = this.ctx.canvas.height / r
@@ -256,12 +257,7 @@ function relativeMove(self, e) {
 	const t = self.images.length
 	const p = pointerPos(self, e)
 
-	let dist = 0
-	if (/x/.test(self.config.direction)) {
-		dist = (p.x - self.pointer.x) * self.directionSign
-	} else if (/y/.test(self.config.direction)) {
-		dist = (p.y - self.pointer.y) * self.directionSign
-	}
+	const dist = (p[self.axis] - self.pointer[self.axis]) * self.directionSign
 
 	let id = self.pointer.currentId + Math.floor(dist / self.config.dragAmount)
 	id = (id % t + t) % t
@@ -282,25 +278,10 @@ function absoluteMove(self, e) {
 	if (!e.isPrimary) return
 
 	const t = self.images.length
-	const r = self.config.hiDPI ? window.devicePixelRatio : 1
-	const p = pointerPos(self, e)
-	const ox = p.x
-	const oy = p.y
-
-	let m, w
-	if (self.config.direction == 'x') {
-		w = self.ctx.canvas.width / r
-		m = ox
-	} else if (self.config.direction == '-x') {
-		w = self.ctx.canvas.width / r
-		m = w - ox - 1
-	} else if (self.config.direction == 'y') {
-		w = self.ctx.canvas.height / r
-		m = oy
-	} else if (self.config.direction == '-y') {
-		w = self.ctx.canvas.height / r
-		m = w - oy - 1
-	}
+	const r = self.ctx.canvas.getBoundingClientRect()
+	const w = self.axis == 'x' ? r.width : r.height
+	let m = self.axis == 'x' ? e.clientX - r.left : e.clientY - r.top
+	if (self.directionSign < 0) m = w - m - 1
 
 	const id = constrain(Math.floor(m / w * t), 0, t - 1)
 	if (id != self.current) {
