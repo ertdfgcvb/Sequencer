@@ -71,7 +71,7 @@ class S{
 		this.size(this.ctx.canvas.width, this.ctx.canvas.height)
 
 		if (this.config.autoLoad == 'first') {
-			new Preloader(this.images, [this.list.shift()], imageLoad.bind(null, this))
+			new Preloader(this.images, this.list, 0, 1, imageLoad.bind(null, this))
 		} else if (this.config.autoLoad == 'all') {
 			this.load()
 		}
@@ -82,7 +82,7 @@ class S{
 			console.log("load() can be called only once.")
 		}
 
-		new Preloader(this.images, this.list, imageLoad.bind(null, this), queueComplete.bind(null, this))
+		new Preloader(this.images, this.list, this.images.length, this.list.length, imageLoad.bind(null, this), queueComplete.bind(null, this))
 	}
 
 	run() {
@@ -328,41 +328,37 @@ function absoluteMove(self, e) {
 }
 
 // TODO: break out in own module
-function Preloader(arrayToPopulate, fileList, imageLoadCallback, queueCompleteCallbak) {
-	const concurrentLoads = Math.min(fileList.length, 4)
-	let current = arrayToPopulate.length - 1 // id: order in array
-	let count = arrayToPopulate.length       // count: count of image loaded... can be out of sync of id.
+// Loads list[from..to-1] into images[from..to-1]
+function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallback) {
+	const concurrentLoads = Math.min(to - from, 4)
+	let next = from
+	let count = from
 	for (let i=0; i<concurrentLoads; i++) loadNext()
 
 	function loadNext() {
-		if (current >= fileList.length -1) return
-		current++
-
-		//console.log('Loading ' + fileList[current] + '...')
+		if (next >= to) return
+		const id = next++
 		const img = new Image()
-		img.src = fileList[current]
-		;(function(id) {    // TODO: fix
-			img.onload = e => {
-				if (typeof imageLoadCallback === 'function') imageLoadCallback({
-					id    : id,
-					img   : img,
-					count : ++count,
-					total : fileList.length
+		img.onload = e => {
+			if (typeof imageLoadCallback === 'function') imageLoadCallback({
+				id    : id,
+				img   : img,
+				count : ++count,
+				total : list.length
+			})
+			if (count < to) {
+				loadNext()
+			} else if (typeof queueCompleteCallback === 'function') {
+				queueCompleteCallback({
+					total : list.length
 				})
-				if (count < fileList.length ) {
-					loadNext()
-				}
-				if (count == fileList.length) {
-					if (typeof queueCompleteCallbak === 'function') queueCompleteCallbak({
-						total : fileList.length
-					})
-				}
 			}
-			img.onerror = e => {
-				console.error('Error with: ' + fileList[id])
-			}
-		})(current)
-		arrayToPopulate.push(img)
+		}
+		img.onerror = e => {
+			console.error('Error with: ' + list[id])
+		}
+		img.src = list[id]
+		images[id] = img
 	}
 }
 
