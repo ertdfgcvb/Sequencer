@@ -16,6 +16,9 @@
 				border-top: 1px solid rgba(0,0,0,0.2);
 				margin: 0;
 			}
+			.result {
+				color: rgb(150,150,150);
+			}
 		</style>
 	</head>
 	<body></body>
@@ -30,11 +33,18 @@
 
 		const PAD_LENGTH = 70
 
-		// Appends a block of text, separated by a rule
-		function section(text) {
+		// Appends a block of rows [label, result], separated by a rule
+		function section(rows) {
 			if (document.body.children.length > 0) document.body.appendChild(document.createElement('hr'))
 			const pre = document.createElement('pre')
-			pre.textContent = text
+			rows.forEach( ([label, result], i) => {
+				if (i > 0) pre.append("\n")
+				pre.append(label)
+				const span = document.createElement('span')
+				span.className = 'result'
+				span.textContent = result
+				pre.append(span)
+			})
 			document.body.appendChild(pre)
 		}
 
@@ -55,13 +65,13 @@
 		]
 
 		// Test last_number
-		section(test_files.map( e => ("last_number('" + e + "')").padEnd(PAD_LENGTH / 2, " ") + last_number(e)).join("\n"))
+		section(test_files.map( e => [("last_number('" + e + "')").padEnd(PAD_LENGTH / 2, " "), last_number(e)]))
 
 		// Test basename_before
-		section(test_files.map( e => ("basename_before('" + e + "')").padEnd(PAD_LENGTH / 2, " ") + basename_before(e, last_number(e))).join("\n"))
+		section(test_files.map( e => [("basename_before('" + e + "')").padEnd(PAD_LENGTH / 2, " "), basename_before(e, last_number(e))]))
 
 		// Test basename_after
-		section(test_files.map( e => ("basename_after('" + e + "')").padEnd(PAD_LENGTH / 2, " ") + basename_after(e, last_number(e))).join("\n"))
+		section(test_files.map( e => [("basename_after('" + e + "')").padEnd(PAD_LENGTH / 2, " "), basename_after(e, last_number(e))]))
 
 		const test_sequences = [
 			{from : "98.jpg",           to : "103.jpg",           desc : "without leading zeroes" },
@@ -84,12 +94,13 @@
 		]
 
 		test_sequences.forEach( e => {
-			section(
-				"from: " + e.from + " (" + e.desc + ")\n" +
-				"to:   " + e.to + "\n" +
-				(e.step !== undefined ? "step: " + e.step + "\n" : "") +
-				JSON.stringify(parse(e.from, e.to, e.step))
-			)
+			const rows = [
+				["from: " + e.from + " (" + e.desc + ")", ""],
+				["to:   " + e.to, ""],
+			]
+			if (e.step !== undefined) rows.push(["step: " + e.step, ""])
+			rows.push(["", JSON.stringify(parse(e.from, e.to, e.step))])
+			section(rows)
 		})
 
 
