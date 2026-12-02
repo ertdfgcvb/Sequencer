@@ -29,6 +29,8 @@ const defaults = {
 	dragAmount       : 10,
 	hiDPI            : true,    // use hiDPI canvas
 	smoothing        : true,    // sets the context imageSmoothingEnabled flag
+	area             : null,    // {x, y, w, h} in image pixels: limits hover (and drag start) to this rect
+	showArea         : false,   // draws the area on top of the image (debug)
 }
 
 function make(cfg) {
@@ -156,14 +158,34 @@ class S{
 	drawImage(id) {
 		if (id === undefined) id = this.current
 		if (!(id >= 0 && id < this.images.length)) return // also catches NaN
-		const cw = this.w
-		const ch = this.h
-		const ca = cw / ch
 		const img = this.images[id]
 		// Skip images still loading or broken (drawImage throws on broken ones)
 		if (!isReady(img)) return
-		const {w: imgW, h: imgH} = dims(img)
-		const ia = imgW / imgH
+		const d = dims(img)
+		const r = this.fit(d)
+
+		this.ctx.clearRect(0, 0, this.w, this.h)              // Clear background to support images with alpha
+		this.ctx.imageSmoothingEnabled = this.config.smoothing // Needs to be set before draw?
+		this.ctx.drawImage(img, 0, 0, d.w, d.h, r.x, r.y, r.w, r.h)
+
+		const a = this.config.area
+		if (a && this.config.showArea) {
+			const sx = r.w / d.w
+			const sy = r.h / d.h
+			this.ctx.fillStyle = 'rgba(255,0,0,0.2)'
+			this.ctx.strokeStyle = 'rgb(255,0,0)'
+			this.ctx.lineWidth = 1
+			this.ctx.fillRect(r.x + a.x * sx, r.y + a.y * sy, a.w * sx, a.h * sy)
+			this.ctx.strokeRect(r.x + a.x * sx, r.y + a.y * sy, a.w * sx, a.h * sy)
+		}
+	}
+
+	// Rect of an image of size d on the canvas, in CSS pixels
+	fit(d) {
+		const cw = this.w
+		const ch = this.h
+		const ca = cw / ch
+		const ia = d.w / d.h
 		let iw, ih
 
 		if (this.config.scaleMode == 'cover') {
@@ -183,16 +205,30 @@ class S{
 				iw = ih * ia
 			}
 		} else { //this.config.scaleMode == 'auto'
-			iw = imgW
-			ih = imgH
+			iw = d.w
+			ih = d.h
 		}
 
-		const ox = (cw/2 - iw/2)
-		const oy = (ch/2 - ih/2)
+		return {
+			x : Math.floor(cw/2 - iw/2),
+			y : Math.floor(ch/2 - ih/2),
+			w : Math.ceil(iw),
+			h : Math.ceil(ih)
+		}
+	}
 
-		this.ctx.clearRect(0, 0, cw, ch)                       // Clear background to support images with alpha
-		this.ctx.imageSmoothingEnabled = this.config.smoothing // Needs to be set before draw?
-		this.ctx.drawImage(img, 0, 0, imgW, imgH, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih))
+	// Maps a canvas point (CSS pixels) to image pixels;
+	// null if no image is ready yet
+	toImage(p) {
+		let img = this.images[this.current]
+		if (!img || !isReady(img)) img = this.images.find(i => i && isReady(i))
+		if (!img) return null
+		const d = dims(img)
+		const r = this.fit(d)
+		return {
+			x : (p.x - r.x) / r.w * d.w,
+			y : (p.y - r.y) / r.h * d.h
+		}
 	}
 
 	size(w, h) {
@@ -266,8 +302,22 @@ function pointerPos(self, e) {
 	return {x: e.clientX - r.left, y: e.clientY - r.top}
 }
 
+// Pointer position inside the area, in image pixels; null if outside
+function areaPos(self, e) {
+	const a = self.config.area
+	const r = self.ctx.canvas.getBoundingClientRect()
+	// The canvas may be scaled by CSS
+	const p = self.toImage({
+		x : (e.clientX - r.left) * self.w / r.width,
+		y : (e.clientY - r.top) * self.h / r.height
+	})
+	if (!p || p.x < a.x || p.x >= a.x + a.w || p.y < a.y || p.y >= a.y + a.h) return null
+	return {x: p.x - a.x, y: p.y - a.y}
+}
+
 function pointerDown(self, e) {
 	if (!e.isPrimary) return
+	if (self.config.area && !areaPos(self, e)) return
 	// Keep receiving moves when the pointer leaves the canvas
 	self.ctx.canvas.setPointerCapture(e.pointerId)
 	const p = pointerPos(self, e)
@@ -319,9 +369,17 @@ function absoluteMove(self, e) {
 	if (!e.isPrimary) return
 
 	const t = self.images.length
-	const r = self.ctx.canvas.getBoundingClientRect()
-	const w = self.axis == 'x' ? r.width : r.height
-	let m = self.axis == 'x' ? e.clientX - r.left : e.clientY - r.top
+	let m, w
+	if (self.config.area) {
+		const p = areaPos(self, e)
+		if (!p) return
+		m = p[self.axis]
+		w = self.axis == 'x' ? self.config.area.w : self.config.area.h
+	} else {
+		const r = self.ctx.canvas.getBoundingClientRect()
+		w = self.axis == 'x' ? r.width : r.height
+		m = self.axis == 'x' ? e.clientX - r.left : e.clientY - r.top
+	}
 	if (self.directionSign < 0) m = w - m - 1
 
 	const id = constrain(Math.floor(m / w * t), 0, t - 1)
