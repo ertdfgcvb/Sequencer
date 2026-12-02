@@ -192,6 +192,7 @@ class S{
 
 function imageLoad(self, e) {
 	if (e.id > self.lastLoaded && self.config.showLoadedImages) { // to not have a back and forward hickup… but some images will be skipped
+		self.current = e.id
 		self.drawImage(e.id)
 		self.lastLoaded = e.id
 	}
@@ -212,8 +213,11 @@ function imageLoad(self, e) {
 			self.size(e.img.width, e.img.height)
 			self.config.fitFirstImage = false
 		}
-		self.drawImage(0)
-		self.current = 0 // TODO: could be better
+		// A later image may already be shown (showLoadedImages)
+		if (self.current < 0) {
+			self.current = 0
+			self.drawImage(0)
+		}
 	}
 }
 
