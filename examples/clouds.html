@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>Sequencer: clouds</title>
+		<style type="text/css">
+			body   {
+				margin: 0;
+				padding: 0;
+				overflow: hidden;
+			}
+			canvas {
+				background-color: rgb(0,0,0);
+				display: block;
+				cursor: grab;
+			}
+			canvas:active {
+				cursor: grabbing;
+			}
+		</style>
+	</head>
+	<body>
+		<canvas></canvas>
+	</body>
+	<script type="module">
+
+		import Sequencer from '../dist/sequencer.js'
+
+		// Drag to scrub through time
+		const s = Sequencer.make({
+			canvas    : document.querySelector('canvas'),
+			from      : 'sequences/clouds/1.jpg',
+			to        : 'sequences/clouds/116.jpg',
+			playMode  : 'drag',
+			direction : 'x',
+			scaleMode : 'cover',
+		})
+
+		s.size(window.innerWidth, window.innerHeight)
+		window.addEventListener('resize', () => {
+			s.size(window.innerWidth, window.innerHeight)
+		})
+
+	</script>
+</html>
