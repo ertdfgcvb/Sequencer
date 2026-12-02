@@ -127,7 +127,8 @@ class S{
 			if (this.current >= this.images.length - 1) return
 			this.drawImage(++this.current)
 		} else {
-			this.drawImage(++this.current % this.images.length) //loop
+			this.current = (this.current + 1) % this.images.length
+			this.drawImage(this.current)
 		}
 	}
 
