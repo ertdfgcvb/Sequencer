@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>Sequencer test: area</title>
+		<style type="text/css">
+			body   { margin:1em; padding:0; font-family:monospace; }
+			canvas {
+				background-color: rgb(0,0,0);
+				display : block;
+				margin-bottom: 1em;
+			}
+			label  { margin-right: 1em; }
+		</style>
+	</head>
+	<body>
+		<canvas width="800" height="450"></canvas>
+		<label><input type="checkbox" id="showArea" checked> show area</label>
+		<label>scaleMode
+			<select id="scaleMode">
+				<option>cover</option>
+				<option>contain</option>
+				<option>auto</option>
+			</select>
+		</label>
+	</body>
+	<script type="module">
+
+		import Sequencer from '../dist/sequencer.js'
+
+		// Hover only over the burning part of the cigarette (image pixels, 1280×960)
+		const s = Sequencer.make({
+			canvas    : document.querySelector('canvas'),
+			from      : 'pics/parisienne/dsc09467.jpg',
+			to        : 'pics/parisienne/dsc09563.jpg',
+			playMode  : 'hover',
+			direction : 'x',
+			area      : {x:160, y:440, w:620, h:130},
+			showArea  : true,
+		})
+
+		document.querySelector('#showArea').addEventListener('change', e => {
+			s.config.showArea = e.target.checked
+			s.drawImage()
+		})
+
+		document.querySelector('#scaleMode').addEventListener('change', e => {
+			s.config.scaleMode = e.target.value
+			s.drawImage()
+		})
+
+	</script>
+</html>
