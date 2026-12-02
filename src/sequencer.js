@@ -8,7 +8,7 @@
  *         https://github.com/ertdfgcvb/Sequencer
  */
 
-const instances = [];
+const instances = []
 
 import {parse} from "./parser.js"
 
