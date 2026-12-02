@@ -11,6 +11,11 @@ export function parse(first, last, every=1) {
 	// The output array to populate
 	const out = []
 
+	if (!(every > 0)) {
+		warn("step must be greater than 0.")
+		return out
+	}
+
 	const a = last_number(first)
 	if (a === "") {
 		warn("the first filename doesn’t contain a number.")
