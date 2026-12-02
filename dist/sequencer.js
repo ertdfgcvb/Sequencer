@@ -122,7 +122,7 @@ const defaults = {
 	autoLoad         : 'all',   // all, first, none: triggers the loading of the queue immediatly, can be disabled to be triggered in a different moment
 	fitFirstImage    : false,   // resizes the canvas to the size of the first loaded image in the sequence
 	showLoadedImages : false,   // don't display images while loading
-	dragAmount       : 10,
+	pixelsPerFrame   : 10,
 	hiDPI            : true,    // use hiDPI canvas
 	smoothing        : true,    // sets the context imageSmoothingEnabled flag
 	area             : null,    // {x, y, w, h} in image pixels: limits hover (and drag start) to this rect
@@ -456,7 +456,7 @@ function relativeMove(self, e) {
 
 	const dist = (p[self.axis] - self.pointer[self.axis]) * self.directionSign;
 
-	let id = self.pointer.currentId + Math.floor(dist / self.config.dragAmount);
+	let id = self.pointer.currentId + Math.floor(dist / self.config.pixelsPerFrame);
 	if (self.config.loop === 'none') {
 		id = constrain(id, 0, t - 1);
 	} else if (self.config.loop === 'pong') {

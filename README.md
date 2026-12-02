@@ -99,7 +99,7 @@ const opts = {
 	showLoadedImages : false,     // Show images while loading
 	                              // the sequence, may be jumpy because
 	                              // of async loading
-	dragAmount       : 10,        // Drag distance (in pixels)
+	pixelsPerFrame   : 10,        // Drag distance (in pixels)
 	                              // per frame, can be < 1, but must be > 0
 	hiDPI            : true,      // Use hiDPI if present
 	smoothing        : true,      // Sets the context's
@@ -123,6 +123,7 @@ const opts = {
 - reverse sequences (from > to)
 - accept images in list
 - add area and showArea
+- rename dragAmount to pixelsPerFrame
 - fix autoLoad 'first' skipping an image
 - fix loading stalling on image errors
 - fix drag wrap-around and hover mapping on scaled canvas
