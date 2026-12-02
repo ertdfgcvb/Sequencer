@@ -43,7 +43,7 @@
 				direction        : "-x",
 				playMode         : "auto",
 				scaleMode        : "cover",
-				loop             : i % 2 === 0 ? "pong" : "loop",
+				loop             : Math.floor(i / sequences.length) % 2 === 0 ? "pong" : "loop",
 				fitFirstImage    : false,
 				showLoadedImages : false,
 				hiDPI            : true,

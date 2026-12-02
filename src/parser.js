@@ -62,6 +62,7 @@ export function parse(first, last, every=1) {
 // basename_before('folder32/98.jpg') "folder32/"
 // basename_before('abc.jpg') ""
 export function basename_before(filename, lastNum){
+	if (lastNum === "") return ""
 	//const r = new RegExp(`.+?(?=${lastNum})`, "g")
 	const m = filename.match(new RegExp(`.*(?=${lastNum})`))
 	if (m === null) return ""
