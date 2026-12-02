@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<title>Sequencer: parisienne</title>
+		<style type="text/css">
+			body   {
+				margin: 0;
+				padding: 0;
+				overflow: hidden;
+			}
+			canvas {
+				background-color: rgb(0,0,0);
+				display: block;
+			}
+		</style>
+	</head>
+	<body>
+		<canvas></canvas>
+	</body>
+	<script type="module">
+
+		import Sequencer from '../dist/sequencer.js'
+
+		// Hover over the cigarette to burn it; press 'a' to show the area
+		const s = Sequencer.make({
+			canvas    : document.querySelector('canvas'),
+			from      : 'sequences/parisienne/dsc09467.jpg',
+			to        : 'sequences/parisienne/dsc09563.jpg',
+			playMode  : 'hover',
+			direction : 'x',
+			scaleMode : 'cover',
+			area      : {x:160, y:440, w:620, h:130},
+			showArea  : false,
+		})
+
+		s.size(window.innerWidth, window.innerHeight)
+		window.addEventListener('resize', () => {
+			s.size(window.innerWidth, window.innerHeight)
+		})
+
+		window.addEventListener('keydown', e => {
+			if (e.key !== 'a') return
+			s.config.showArea = !s.config.showArea
+			s.drawImage()
+		})
+
+	</script>
+</html>
