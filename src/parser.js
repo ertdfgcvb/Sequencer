@@ -46,9 +46,12 @@ export function parse(first, last, every=1) {
 	const num_a = parseInt(a)
 	const num_b = parseInt(b)
 
-	for (let i=num_a; i<=num_b; i+=every) {
+	// from > to plays the sequence in reverse
+	const dir = num_a <= num_b ? 1 : -1
+	for (let i=num_a; (num_b - i) * dir >= 0; i+=every*dir) {
 		// Add leading zeroes, in case
-		out.push(before + (i + "").padStart(a.length, "0") + after)
+		const n = has_leading_zeroes ? (i + "").padStart(a.length, "0") : i
+		out.push(before + n + after)
 	}
 
 	return out
