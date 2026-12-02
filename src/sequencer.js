@@ -135,9 +135,8 @@ class S{
 	drawImage(id) {
 		if (id === undefined) id = this.current
 		if (!(id >= 0 && id < this.images.length)) return // also catches NaN
-		const r = this.config.hiDPI ? window.devicePixelRatio : 1
-		const cw = this.ctx.canvas.width / r
-		const ch = this.ctx.canvas.height / r
+		const cw = this.w
+		const ch = this.h
 		const ca = cw / ch
 		const img = this.images[id]
 		// Skip images still loading or broken (drawImage throws on broken ones)
@@ -170,7 +169,7 @@ class S{
 		const oy = (ch/2 - ih/2)
 
 		this.ctx.save()
-		this.ctx.scale(r, r)
+		this.ctx.scale(this.ctx.canvas.width / cw, this.ctx.canvas.height / ch)
 		this.ctx.clearRect(0, 0, cw, ch)                       // Clear background to support images with alpha
 		this.ctx.imageSmoothingEnabled = this.config.smoothing // Needs to be set before draw?
 		this.ctx.drawImage(img, 0, 0, img.width, img.height, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih))
@@ -180,10 +179,12 @@ class S{
 	size(w, h) {
 		const r = this.config.hiDPI ? window.devicePixelRatio : 1
 		const c = this.ctx.canvas
-		c.width = w * r
-		c.height = h * r
+		c.width = Math.round(w * r)
+		c.height = Math.round(h * r)
 		c.style.width = w + 'px'
 		c.style.height = h + 'px'
+		this.w = w
+		this.h = h
 		this.drawImage()
 	}
 }
