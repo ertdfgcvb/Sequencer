@@ -294,7 +294,16 @@ function relativeMove(self, e) {
 	const dist = (p[self.axis] - self.pointer[self.axis]) * self.directionSign
 
 	let id = self.pointer.currentId + Math.floor(dist / self.config.dragAmount)
-	id = (id % t + t) % t
+	if (self.config.loop === 'none') {
+		id = constrain(id, 0, t - 1)
+	} else if (self.config.loop === 'pong') {
+		// Triangle wave: 0..t-1..0
+		const p2 = 2 * (t - 1) || 1
+		id = (id % p2 + p2) % p2
+		if (id >= t) id = p2 - id
+	} else {
+		id = (id % t + t) % t
+	}
 
 	if (id != self.current) {
 		self.drawImage(id)
