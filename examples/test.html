@@ -10,19 +10,22 @@
 			canvas {
 				display: block;
 			}
-			td {
-				vertical-align: top;
-				text-align: left;
+			hr {
+				border: none;
 				border-top: 1px solid rgba(0,0,0,0.2);
 				margin: 0;
+			}
+			.row {
+				display: flex;
+				align-items: flex-start;
 				padding: 1em 0 1em 0;
 			}
-			table{
-				border-collapse: collapse;
+			.info {
+				flex: 1;
 			}
 			pre{
 				margin: 0 1em 0 0;
-                font-family: monospace, monospace;
+				font-family: monospace, monospace;
 			}
 			button{
 				min-height: 2.5em;
@@ -30,6 +33,7 @@
 				border-radius: 2.5em;
 				cursor: pointer;
 				padding: 0 1.5em;
+				margin: 0 0.5em 0.5em 0;
 				background-color: rgb(240,50,50);
 				color: rgb(255,255,255);
 			}
@@ -38,166 +42,216 @@
 	<body></body>
 	<script type='module'>
 
-		import Sequencer from '../dist/sequencer.js';
+		import Sequencer from '../dist/sequencer.js'
 
-		const list = [
-			'DSC04701.JPG','DSC04702.JPG','DSC04703.JPG','DSC04704.JPG',
-			'DSC04705.JPG','DSC04706.JPG','DSC04707.JPG','DSC04708.JPG',
-			'DSC04709.JPG','DSC04710.JPG','DSC04711.JPG','DSC04712.JPG',
-			'DSC04713.JPG','DSC04714.JPG','DSC04715.JPG','DSC04716.JPG',
-			'DSC04717.JPG','DSC04718.JPG','DSC04719.JPG','DSC04720.JPG',
-			'DSC04721.JPG','DSC04722.JPG','DSC04723.JPG','DSC04724.JPG',
-			'DSC04725.JPG','DSC04726.JPG','DSC04727.JPG','DSC04728.JPG',
-			'DSC04729.JPG','DSC04730.JPG','DSC04731.JPG','DSC04732.JPG',
-			'DSC04733.JPG','DSC04734.JPG','DSC04735.JPG','DSC04736.JPG',
-			'DSC04737.JPG','DSC04738.JPG','DSC04739.JPG','DSC04740.JPG',
-			'DSC04741.JPG','DSC04742.JPG','DSC04743.JPG','DSC04744.JPG',
-			'DSC04745.JPG','DSC04746.JPG','DSC04747.JPG','DSC04748.JPG',
-			'DSC04749.JPG','DSC04750.JPG','DSC04751.JPG','DSC04752.JPG',
-			'DSC04753.JPG','DSC04754.JPG','DSC04755.JPG','DSC04756.JPG',
-			'DSC04757.JPG','DSC04758.JPG','DSC04759.JPG','DSC04760.JPG',
-			'DSC04761.JPG','DSC04762.JPG','DSC04763.JPG','DSC04764.JPG',
-			'DSC04765.JPG','DSC04766.JPG','DSC04767.JPG','DSC04768.JPG',
-			'DSC04769.JPG','DSC04770.JPG','DSC04771.JPG','DSC04772.JPG',
-			'DSC04773.JPG','DSC04774.JPG','DSC04775.JPG'
-		].map( e => {return 'pics/pig/' + e})
+		const pig = []
+		for (let i=4701; i<=4775; i++) pig.push('pics/pig/DSC0' + i + '.JPG')
 
-		const configs = [];
+		// Already created images, mixed with filenames
+		const images = pig.map((src, i) => {
+			if (i % 2) return src
+			const img = new Image()
+			img.src = src
+			return img
+		})
 
-		configs.push({
+		const tests = []
+
+		// add(config, ...buttons): buttons are method names of the sequencer
+		function add(cfg, ...buttons) {
+			tests.push({cfg, buttons})
+		}
+
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'hover',
 			direction        : '-x',
-		});
+		})
 
-		configs.push({
-			list             : list,
+		add({
+			list             : pig,
 			playMode         : 'hover',
 			direction        : '-x',
-		});
+		})
 
-		configs.push({
+		add({
+			list             : images,
+			playMode         : 'hover',
+			direction        : '-x',
+		})
+
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'hover',
 			direction        : 'y',
-		});
+		})
 
-		configs.push({
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'drag',
 			direction        : '-x',
-		});
+		})
 
-		configs.push({
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'drag',
 			direction        : '-x',
 			dragAmount       : 2
-		});
+		})
 
-		configs.push({
+		add({
+			from             : 'pics/pig/DSC04701.JPG',
+			to               : 'pics/pig/DSC04775.JPG',
+			playMode         : 'drag',
+			direction        : '-x',
+			loop             : 'none',
+		})
+
+		add({
+			from             : 'pics/pig/DSC04701.JPG',
+			to               : 'pics/pig/DSC04775.JPG',
+			playMode         : 'drag',
+			direction        : '-x',
+			loop             : 'pong',
+		})
+
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'auto',
 			loop             : 'pong',
-		});
+		})
 
-		configs.push({
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'auto',
 			interval         : 50
-		});
+		})
 
-		configs.push({
+		add({
+			from             : 'pics/pig/DSC04701.JPG',
+			to               : 'pics/pig/DSC04775.JPG',
+			playMode         : 'auto',
+			loop             : 'none',
+			interval         : 50
+		})
+
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'auto',
 			step             : 10,
 			interval         : 300
-		});
+		})
 
-
-		configs.push({
+		add({
 			from             : 'pics/pig/DSC04701.JPG',
 			to               : 'pics/pig/DSC04775.JPG',
 			playMode         : 'none',
-		});
+		}, 'nextImage')
 
-		configs.push({
+		add({
+			from             : 'pics/bell/DSC05003.JPG',
+			to               : 'pics/bell/DSC04929.JPG',
+			playMode         : 'hover',
+			direction        : 'x',
+		})
+
+		add({
+			from             : 'pics/clouds/1.jpg',
+			to               : 'pics/clouds/116.jpg',
+			playMode         : 'auto',
+			interval         : 40
+		})
+
+		add({
+			from             : 'pics/parisienne/dsc09467.jpg',
+			to               : 'pics/parisienne/dsc09563.jpg',
+			playMode         : 'hover',
+			area             : {x:160, y:440, w:620, h:130},
+			showArea         : true,
+		})
+
+		add({
+			from             : 'pics/parisienne/dsc09467.jpg',
+			to               : 'pics/parisienne/dsc09563.jpg',
+			playMode         : 'drag',
+			loop             : 'none',
+			area             : {x:160, y:440, w:620, h:130},
+			showArea         : true,
+		})
+
+		add({
+			from             : 'pics/pig/DSC04701.JPG',
+			to               : 'pics/pig/DSC04775.JPG',
+			playMode         : 'auto',
+			interval         : 50
+		}, 'destroy')
+
+		add({
 			from             : 'pics/marble/DSC04853.JPG',
 			to               : 'pics/marble/DSC04927.JPG',
 			playMode         : 'hover',
 			showLoadedImages : true,
 			autoLoad         : 'first',
 			direction        : '-x'
-		});
+		}, 'load')
 
-		configs.push({
+		add({
 			from             : 'pics/footballer/DSC04777.JPG',
 			to               : 'pics/footballer/DSC04851.JPG',
 			playMode         : 'hover',
 			showLoadedImages : true,
 			autoLoad         : 'none',
 			fitFirstImage    : true,
-		});
+		}, 'load')
 
-		const t = document.createElement('table');
+		// Images are shown by name in the printed config
+		const replacer = (k, v) => v instanceof HTMLImageElement ? 'Image: ' + v.src.split('/').pop() : v
 
-		configs.forEach(function(cfg, i){
-			const tr  = document.createElement('tr');
-			const td1 = document.createElement('td');
-			const td2 = document.createElement('td');
-			const pre = document.createElement('pre');
+		tests.forEach(function({cfg, buttons}, i){
+			const row  = document.createElement('div')
+			const info = document.createElement('div')
+			const pre  = document.createElement('pre')
+			row.className  = 'row'
+			info.className = 'info'
+
+			let s
+			for (const b of buttons) {
+				const btn = document.createElement('button')
+				btn.type = 'button'
+				btn.innerHTML = b + '()'
+				btn.onclick = () => s[b]()
+				info.appendChild(btn)
+			}
+
+			pre.textContent = JSON.stringify(cfg, replacer, 2) + '\n'
 
 			if (cfg.autoLoad !== undefined) {
-				const btn = document.createElement('button');
-				btn.type = 'button';
-				btn.innerHTML = 'load()';
-				td1.appendChild(btn);
-				btn.onclick = function(){
-					s.load();
-				};
-
 				cfg.imageLoad = function(e){
-					pre.innerHTML += 'id:' + e.id + ' count:'+ e.count + ' total:' + e.total + ' img.src:' + e.img.src.split('/').pop() + '\n';
-				};
-
+					pre.textContent += 'id:' + e.id + ' count:'+ e.count + ' total:' + e.total + ' img.src:' + e.img.src.split('/').pop() + '\n'
+				}
 				cfg.queueComplete = function(e){
-					pre.innerHTML += 'Queue complete!\n';
-				};
+					pre.textContent += 'Queue complete!\n'
+				}
 			}
 
-			if (cfg.playMode == 'none') {
-				const btn = document.createElement('button');
-				btn.type = 'button';
-				btn.innerHTML = 'nextImage()';
-				td1.appendChild(btn);
-				btn.onclick = function(){
-					s.nextImage();
-				};
-			}
+			cfg.canvas = document.createElement('canvas')
+			cfg.canvas.width  = 200
+			cfg.canvas.height = 150
+			info.appendChild(pre)
+			row.appendChild(info)
+			row.appendChild(cfg.canvas)
+			if (i > 0) document.body.appendChild(document.createElement('hr'))
+			document.body.appendChild(row)
 
-			pre.innerHTML = '<pre>' + JSON.stringify(cfg, null, 2) + '</pre>';
-
-			cfg.canvas = document.createElement('canvas');
-			cfg.canvas.width  = 200;
-			cfg.canvas.height = 150;
-			td1.appendChild(pre);
-			td2.appendChild(cfg.canvas);
-			tr.appendChild(td1);
-			tr.appendChild(td2);
-			t.appendChild(tr);
-
-			const s = Sequencer.make(cfg);
-
-		});
-
-		document.body.appendChild(t);
+			s = Sequencer.make(cfg)
+		})
 
 	</script>
 </html>
