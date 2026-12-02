@@ -13,40 +13,40 @@ const instances = [];
 import context from "./context.js"
 import {parse} from "./parser.js"
 
+const defaults = {
+	canvas           : null,
+	list             : [],
+	from             : '',
+	to               : '',
+	step             : 1,       // increment: to load only even images use 2, etc
+	scaleMode        : 'cover', // as in CSS3, can be: auto, cover, contain
+	direction        : 'x',     // mouse direction, can be x, -x, y, -y, applies only if playMode is 'drag' or 'hover'
+	playMode         : 'drag',  // none, drag, hover, auto    TODO: remove auto, add loop, pong, once
+	loop             : 'loop',  // loop, pong or none         TODO: remove
+	interval         : 0,       // interval in milliseconds between each frame, applies only if playMode is 'auto'
+	autoLoad         : 'all',   // all, first, none: triggers the loading of the queue immediatly, can be disabled to be triggered in a different moment
+	fitFirstImage    : false,   // resizes the canvas to the size of the first loaded image in the sequence
+	showLoadedImages : false,   // don't display images while loading
+	dragAmount       : 10,
+	hiDPI            : true,    // use hiDPI canvas
+	smoothing        : true,    // sets the context imageSmoothingEnabled flag
+}
+
 function make(cfg) {
-	const s = new S(cfg)
-	if (s !== false) instances.push(s)
+	const c = {...defaults, ...cfg}
+	if (c.from == '' && c.to == '' && c.list.length == 0) {
+		console.error("Missing filenames.")
+		return false
+	}
+	const s = new S(c)
+	instances.push(s)
 	return s
 }
 
 class S{
 
-	constructor(opts) {
-		const defaults = {
-			canvas           : null,
-			list             : [],
-			from             : '',
-			to               : '',
-			step             : 1,       // increment: to load only even images use 2, etc
-			scaleMode        : 'cover', // as in CSS3, can be: auto, cover, contain
-			direction        : 'x',     // mouse direction, can be x, -x, y, -y, applies only if playMode is 'drag' or 'hover'
-			playMode         : 'drag',  // none, drag, hover, auto    TODO: remove auto, add loop, pong, once
-			loop             : 'loop',  // loop, pong or none         TODO: remove
-			interval         : 0,       // interval in milliseconds between each frame, applies only if playMode is 'auto'
-			autoLoad         : 'all',   // all, first, none: triggers the loading of the queue immediatly, can be disabled to be triggered in a different moment
-			fitFirstImage    : false,   // resizes the canvas to the size of the first loaded image in the sequence
-			showLoadedImages : false,   // don't display images while loading
-			dragAmount       : 10,
-			hiDPI            : true,    // use hiDPI canvas
-			smoothing        : true,    // sets the context imageSmoothingEnabled flag
-		}
-
-		this.config = {...defaults, ...opts}
-
-		if (this.config.from == '' && this.config.to == '' && this.config.list.length == 0) {
-			console.error("Missing filenames.")
-			return false
-		}
+	constructor(config) {
+		this.config = config
 
 		// create a default canvas in case none is added:
 		if (this.config.canvas === null) {
