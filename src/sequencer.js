@@ -272,8 +272,7 @@ function relativeMove(self, e) {
 	}
 
 	let id = self.pointer.currentId + Math.floor(dist / self.config.dragAmount)
-	if (id < 0) id = t - (-id % t)
-	else if (id > t) id = id % t
+	id = (id % t + t) % t
 
 	if (id != self.current) {
 		self.drawImage(id)
