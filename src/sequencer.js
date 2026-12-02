@@ -10,7 +10,6 @@
 
 const instances = [];
 
-import context from "./context.js"
 import {parse} from "./parser.js"
 
 const defaults = {
@@ -86,16 +85,16 @@ class S{
 	}
 
 	run() {
-		const _move = context.hasTouch ? 'touchmove'  : 'mousemove'
-		const _down = context.hasTouch ? 'touchstart' : 'mousedown'
-		const _up   = context.hasTouch ? 'touchend'   : 'mouseup'
-
+		const c = this.ctx.canvas
 		if (this.config.playMode === 'hover') {
-			this.ctx.canvas.addEventListener(_move, absoluteMove.bind(null, this))
+			c.style.touchAction = 'none' // no scroll while scrubbing on touch
+			c.addEventListener('pointermove', absoluteMove.bind(null, this))
 		} else if (this.config.playMode === 'drag') {
-			this.ctx.canvas.addEventListener(_move, relativeMove.bind(null, this))
-			this.ctx.canvas.addEventListener(_down, pointerDown.bind(null, this))
-			document.addEventListener(_up, pointerUp.bind(null, this))
+			c.style.touchAction = 'none'
+			c.addEventListener('pointermove', relativeMove.bind(null, this))
+			c.addEventListener('pointerdown', pointerDown.bind(null, this))
+			c.addEventListener('pointerup', pointerUp.bind(null, this))
+			c.addEventListener('pointercancel', pointerUp.bind(null, this))
 		} else if (this.config.playMode === 'auto') {
 			let pt = 0
 			const loop = t => {
@@ -229,47 +228,39 @@ function queueComplete(self, e) {
 	}
 }
 
-function pointerDown(self, e) {
-	let ox, oy
-	if (e.touches) {
-		ox = e.touches[0].pageX - e.touches[0].target.offsetLeft
-		oy = e.touches[0].pageY - e.touches[0].target.offsetTop
-	} else {
-		ox = e.offsetX
-		oy = e.offsetY
-	}
+function pointerPos(self, e) {
+	const r = self.ctx.canvas.getBoundingClientRect()
+	return {x: e.clientX - r.left, y: e.clientY - r.top}
+}
 
+function pointerDown(self, e) {
+	if (!e.isPrimary) return
+	// Keep receiving moves when the pointer leaves the canvas
+	self.ctx.canvas.setPointerCapture(e.pointerId)
+	const p = pointerPos(self, e)
 	self.pointer = {
-		x    : ox,
-		y    : oy,
+		x    : p.x,
+		y    : p.y,
 		down : true,
 		currentId : self.current // TODO: this is a hack and needs a better solution...
 	}
 }
 
 function pointerUp(self, e) {
-	self.pointer.down = false
+	if (e.isPrimary) self.pointer.down = false
 }
 
 function relativeMove(self, e) {
-	if (!self.pointer.down) return
+	if (!self.pointer.down || !e.isPrimary) return
 
 	const t = self.images.length
-
-	let ox, oy
-	if (e.touches) {
-		ox = e.touches[0].pageX - e.touches[0].target.offsetLeft
-		oy = e.touches[0].pageY - e.touches[0].target.offsetTop
-	} else {
-		ox = e.offsetX
-		oy = e.offsetY
-	}
+	const p = pointerPos(self, e)
 
 	let dist = 0
 	if (/x/.test(self.config.direction)) {
-		dist = (ox - self.pointer.x) * self.directionSign
+		dist = (p.x - self.pointer.x) * self.directionSign
 	} else if (/y/.test(self.config.direction)) {
-		dist = (oy - self.pointer.y) * self.directionSign
+		dist = (p.y - self.pointer.y) * self.directionSign
 	}
 
 	let id = self.pointer.currentId + Math.floor(dist / self.config.dragAmount)
@@ -279,9 +270,6 @@ function relativeMove(self, e) {
 		self.drawImage(id)
 		self.current = id
 	}
-
-	// remove bounce on mobile
-	e.preventDefault()
 }
 
 function constrain(v, a, b){
@@ -291,18 +279,13 @@ function constrain(v, a, b){
 }
 
 function absoluteMove(self, e) {
+	if (!e.isPrimary) return
 
 	const t = self.images.length
 	const r = self.config.hiDPI ? window.devicePixelRatio : 1
-
-	let ox, oy
-	if (e.touches) {
-		ox = e.touches[0].pageX - e.touches[0].target.offsetLeft
-		oy = e.touches[0].pageY - e.touches[0].target.offsetTop
-	} else {
-		ox = e.offsetX
-		oy = e.offsetY
-	}
+	const p = pointerPos(self, e)
+	const ox = p.x
+	const oy = p.y
 
 	let m, w
 	if (self.config.direction == 'x') {
@@ -324,9 +307,6 @@ function absoluteMove(self, e) {
 		self.drawImage(id)
 		self.current = id
 	}
-
-	// remove bounce on mobile
-	e.preventDefault()
 }
 
 // TODO: break out in own module
