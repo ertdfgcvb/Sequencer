@@ -12,10 +12,6 @@
 			canvas {
 				background-color: rgb(0,0,0);
 				display: block;
-				cursor: grab;
-			}
-			canvas:active {
-				cursor: grabbing;
 			}
 		</style>
 	</head>
@@ -26,24 +22,20 @@
 
 		import Sequencer from '../dist/sequencer.js'
 
-		// Drag to scrub through time
+		// The mouse position scrubs through time: left edge first image, right edge last
 		const s = Sequencer.make({
 			canvas    : document.querySelector('canvas'),
 			from      : 'sequences/clouds/1.jpg',
 			to        : 'sequences/clouds/116.jpg',
-			playMode  : 'drag',
+			playMode  : 'hover',
 			direction : 'x',
-			loop      : 'none',
 			scaleMode : 'cover',
 		})
 
-		// A drag across the full width covers the whole sequence
-		function fit() {
+		s.size(window.innerWidth, window.innerHeight)
+		window.addEventListener('resize', () => {
 			s.size(window.innerWidth, window.innerHeight)
-			s.config.pixelsPerFrame = window.innerWidth / s.list.length
-		}
-		fit()
-		window.addEventListener('resize', fit)
+		})
 
 	</script>
 </html>
