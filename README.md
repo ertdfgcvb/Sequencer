@@ -2,15 +2,25 @@
 
 A fast(?) fullscreen image-sequence player.
 
-[Demo](https://sequencer.ertdfgcvb.xyz/#2) · [All demos and tests](https://ertdfgcvb.github.io/Sequencer/)
 
 ## Demos
-
-- [Pig](https://ertdfgcvb.github.io/Sequencer/examples/pig.html), [Bell](https://ertdfgcvb.github.io/Sequencer/examples/bell.html), [Footballer](https://ertdfgcvb.github.io/Sequencer/examples/footballer.html), [Marble](https://ertdfgcvb.github.io/Sequencer/examples/marble.html) (drag)
+- [Pig](https://ertdfgcvb.github.io/Sequencer/examples/pig.html) (drag)
+- [Bell](https://ertdfgcvb.github.io/Sequencer/examples/bell.html) (drag)
+- [Footballer](https://ertdfgcvb.github.io/Sequencer/examples/footballer.html) (drag)
+- [Marble](https://ertdfgcvb.github.io/Sequencer/examples/marble.html) (drag)
 - [Clouds](https://ertdfgcvb.github.io/Sequencer/examples/clouds.html) (hover)
 - [Parisienne](https://ertdfgcvb.github.io/Sequencer/examples/parisienne.html) (hover over an area)
 
-Tests: [loader](https://ertdfgcvb.github.io/Sequencer/examples/test_loader.html), [drag](https://ertdfgcvb.github.io/Sequencer/examples/test_drag.html), [area](https://ertdfgcvb.github.io/Sequencer/examples/test_area.html), [fullscreen](https://ertdfgcvb.github.io/Sequencer/examples/test_fs.html), [grid](https://ertdfgcvb.github.io/Sequencer/examples/test_grid.html), [retina](https://ertdfgcvb.github.io/Sequencer/examples/test_retina.html), [parser](https://ertdfgcvb.github.io/Sequencer/examples/test_parser.html)
+## Tests
+- [Loader](https://ertdfgcvb.github.io/Sequencer/examples/test_loader.html) (all options)
+- [Drag](https://ertdfgcvb.github.io/Sequencer/examples/test_drag.html)
+- [Area](https://ertdfgcvb.github.io/Sequencer/examples/test_area.html)
+- [Fullscreen](https://ertdfgcvb.github.io/Sequencer/examples/test_fs.html)
+- [Grid](https://ertdfgcvb.github.io/Sequencer/examples/test_grid.html)
+- [Retina](https://ertdfgcvb.github.io/Sequencer/examples/test_retina.html)
+- [Parser](https://ertdfgcvb.github.io/Sequencer/examples/test_parser.html)
+
+[All demos and tests](https://ertdfgcvb.github.io/Sequencer/)
 
 ## How to use
 
