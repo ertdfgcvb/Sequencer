@@ -6,7 +6,7 @@ A fast(?) fullscreen image-sequence player.
 
 ## How to use
 
-The minimum parameters are two filenames of an image sequence or an array of filenames.
+The minimum parameters are two filenames of an image sequence or an array of filenames (or images).
 
 In the first case the parser tries to figure out the filename pattern:
 
@@ -42,13 +42,30 @@ const s3 = Sequencer.make({
 })
 ```
 
+The list can also contain already created images (`Image`, `ImageBitmap` or canvas elements), mixed with filenames.
+
+### Area
+
+With `area` the hover (and the drag start) is limited to a rect, defined in image pixels so it sticks to the same spot of the image regardless of canvas size and `scaleMode`. `showArea` draws it on top of the image, for debugging:
+
+```js
+const s4 = Sequencer.make({
+	from     : 'pics/parisienne/dsc09467.jpg',
+	to       : 'pics/parisienne/dsc09563.jpg',
+	playMode : 'hover',
+	area     : {x:160, y:440, w:620, h:130},
+	showArea : true,
+})
+```
+
 ## Options
 
 ```js
 const opts = {
 	canvas           : null,      // A valid canvas element
 	                              // (will be created if null)
-	list             : [],        // An array of paths to the images to load;
+	list             : [],        // An array of paths to the images to load
+	                              // (or of images);
 	                              // as an alternative the three options
 	                              // 'from', 'to' and 'step' below
 	                              // can be used to fill the array
@@ -87,6 +104,10 @@ const opts = {
 	hiDPI            : true,      // Use hiDPI if present
 	smoothing        : true,      // Sets the context's
 	                              // imageSmoothingEnabled flag
+	area             : null,      // {x, y, w, h} in image pixels:
+	                              // limits hover (and drag start)
+	                              // to this rect
+	showArea         : false,     // Draws the area (debug)
 	imageLoad        : function,  // Callback for each image load
 	queueComplete    : function,  // Callback for queue complete
 }
@@ -100,6 +121,8 @@ const opts = {
 - add loop 'none'
 - drag respects the loop option
 - reverse sequences (from > to)
+- accept images in list
+- add area and showArea
 - fix autoLoad 'first' skipping an image
 - fix loading stalling on image errors
 - fix drag wrap-around and hover mapping on scaled canvas
@@ -131,12 +154,7 @@ const opts = {
 
 ## Todo
 
-- remove 'loop' option (merge with playMode)
-- area hovering
-- accept an image array as parameter
 - accept a spritesheet as parameter
-- WebGL support
-- better touch support
 
 ## Author
 

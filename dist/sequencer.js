@@ -124,6 +124,8 @@ const defaults = {
 	dragAmount       : 10,
 	hiDPI            : true,    // use hiDPI canvas
 	smoothing        : true,    // sets the context imageSmoothingEnabled flag
+	area             : null,    // {x, y, w, h} in image pixels: limits hover (and drag start) to this rect
+	showArea         : false,   // draws the area on top of the image (debug)
 };
 
 function make(cfg) {
@@ -236,10 +238,6 @@ class S{
 				this.current = this.images.length-1;
 			} else if (this.current <= 0) {
 				this.pongSign = 1;
-		this.loaders = [];
-		this.listeners = [];
-		this.raf = 0;
-		this.destroyed = false;
 				this.current = 0;
 			}
 			this.drawImage(this.current);
@@ -255,13 +253,34 @@ class S{
 	drawImage(id) {
 		if (id === undefined) id = this.current;
 		if (!(id >= 0 && id < this.images.length)) return // also catches NaN
+		const img = this.images[id];
+		// Skip images still loading or broken (drawImage throws on broken ones)
+		if (!isReady(img)) return
+		const d = dims(img);
+		const r = this.fit(d);
+
+		this.ctx.clearRect(0, 0, this.w, this.h);              // Clear background to support images with alpha
+		this.ctx.imageSmoothingEnabled = this.config.smoothing; // Needs to be set before draw?
+		this.ctx.drawImage(img, 0, 0, d.w, d.h, r.x, r.y, r.w, r.h);
+
+		const a = this.config.area;
+		if (a && this.config.showArea) {
+			const sx = r.w / d.w;
+			const sy = r.h / d.h;
+			this.ctx.fillStyle = 'rgba(255,0,0,0.2)';
+			this.ctx.strokeStyle = 'rgb(255,0,0)';
+			this.ctx.lineWidth = 1;
+			this.ctx.fillRect(r.x + a.x * sx, r.y + a.y * sy, a.w * sx, a.h * sy);
+			this.ctx.strokeRect(r.x + a.x * sx, r.y + a.y * sy, a.w * sx, a.h * sy);
+		}
+	}
+
+	// Rect of an image of size d on the canvas, in CSS pixels
+	fit(d) {
 		const cw = this.w;
 		const ch = this.h;
 		const ca = cw / ch;
-		const img = this.images[id];
-		// Skip images still loading or broken (drawImage throws on broken ones)
-		if (!img.complete || img.naturalWidth === 0) return
-		const ia = img.width / img.height;
+		const ia = d.w / d.h;
 		let iw, ih;
 
 		if (this.config.scaleMode == 'cover') {
@@ -281,16 +300,30 @@ class S{
 				iw = ih * ia;
 			}
 		} else { //this.config.scaleMode == 'auto'
-			iw = img.width;
-			ih = img.height;
+			iw = d.w;
+			ih = d.h;
 		}
 
-		const ox = (cw/2 - iw/2);
-		const oy = (ch/2 - ih/2);
+		return {
+			x : Math.floor(cw/2 - iw/2),
+			y : Math.floor(ch/2 - ih/2),
+			w : Math.ceil(iw),
+			h : Math.ceil(ih)
+		}
+	}
 
-		this.ctx.clearRect(0, 0, cw, ch);                       // Clear background to support images with alpha
-		this.ctx.imageSmoothingEnabled = this.config.smoothing; // Needs to be set before draw?
-		this.ctx.drawImage(img, 0, 0, img.width, img.height, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih));
+	// Maps a canvas point (CSS pixels) to image pixels;
+	// null if no image is ready yet
+	toImage(p) {
+		let img = this.images[this.current];
+		if (!img || !isReady(img)) img = this.images.find(i => i && isReady(i));
+		if (!img) return null
+		const d = dims(img);
+		const r = this.fit(d);
+		return {
+			x : (p.x - r.x) / r.w * d.w,
+			y : (p.y - r.y) / r.h * d.h
+		}
 	}
 
 	size(w, h) {
@@ -331,7 +364,8 @@ function imageLoad(self, e) {
 	// The canvas size is determined and set from the first image loaded:
 	if (e.id === 0) {
 		if(self.config.fitFirstImage) {
-			self.size(e.img.width, e.img.height);
+			const d = dims(e.img);
+			self.size(d.w, d.h);
 			self.config.fitFirstImage = false;
 		}
 		// A later image may already be shown (showLoadedImages)
@@ -363,8 +397,22 @@ function pointerPos(self, e) {
 	return {x: e.clientX - r.left, y: e.clientY - r.top}
 }
 
+// Pointer position inside the area, in image pixels; null if outside
+function areaPos(self, e) {
+	const a = self.config.area;
+	const r = self.ctx.canvas.getBoundingClientRect();
+	// The canvas may be scaled by CSS
+	const p = self.toImage({
+		x : (e.clientX - r.left) * self.w / r.width,
+		y : (e.clientY - r.top) * self.h / r.height
+	});
+	if (!p || p.x < a.x || p.x >= a.x + a.w || p.y < a.y || p.y >= a.y + a.h) return null
+	return {x: p.x - a.x, y: p.y - a.y}
+}
+
 function pointerDown(self, e) {
 	if (!e.isPrimary) return
+	if (self.config.area && !areaPos(self, e)) return
 	// Keep receiving moves when the pointer leaves the canvas
 	self.ctx.canvas.setPointerCapture(e.pointerId);
 	const p = pointerPos(self, e);
@@ -416,9 +464,17 @@ function absoluteMove(self, e) {
 	if (!e.isPrimary) return
 
 	const t = self.images.length;
-	const r = self.ctx.canvas.getBoundingClientRect();
-	const w = self.axis == 'x' ? r.width : r.height;
-	let m = self.axis == 'x' ? e.clientX - r.left : e.clientY - r.top;
+	let m, w;
+	if (self.config.area) {
+		const p = areaPos(self, e);
+		if (!p) return
+		m = p[self.axis];
+		w = self.axis == 'x' ? self.config.area.w : self.config.area.h;
+	} else {
+		const r = self.ctx.canvas.getBoundingClientRect();
+		w = self.axis == 'x' ? r.width : r.height;
+		m = self.axis == 'x' ? e.clientX - r.left : e.clientY - r.top;
+	}
 	if (self.directionSign < 0) m = w - m - 1;
 
 	const id = constrain(Math.floor(m / w * t), 0, t - 1);
@@ -433,15 +489,14 @@ function absoluteMove(self, e) {
 function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallback) {
 	const concurrentLoads = Math.min(to - from, 6);
 	const pending = new Set();
+	const owned = new Set();
 	let next = from;
 	let count = from;
 
 	this.cancel = () => {
 		next = to;
-		for (const img of pending) {
-			img.onload = img.onerror = null;
-			img.src = '';
-		}
+		// Only abort images created here, not the ones passed in
+		for (const img of owned) if (pending.has(img)) img.src = '';
 		pending.clear();
 	};
 
@@ -450,7 +505,9 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 	function loadNext() {
 		if (next >= to) return
 		const id = next++;
-		const img = new Image();
+		const item = list[id];
+		const own = typeof item === 'string';
+		const img = own ? new Image() : item;
 		const done = () => {
 			if (count < to) {
 				loadNext();
@@ -470,17 +527,47 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 			});
 			done();
 		};
-		// Decode off the main thread now, so the first draw doesn't stall
-		img.onload = e => img.decode().catch(() => {}).then(loaded);
-		img.onerror = e => {
+		const failed = () => {
 			if (!pending.delete(img)) return
-			console.error('Error with: ' + list[id]);
+			console.error('Error with: ' + (own ? item : 'image ' + id));
 			count++;
 			done();
 		};
-		img.src = list[id];
-		images[id] = img;
 		pending.add(img);
+		if (own) {
+			owned.add(img);
+			img.src = item;
+		}
+		images[id] = img;
+		whenReady(img).then(loaded, failed);
+	}
+}
+
+// Resolves when an image element has loaded and decoded;
+// other sources (ImageBitmap, canvas) are ready as they are
+function whenReady(img) {
+	if (!(img instanceof HTMLImageElement)) return Promise.resolve()
+	const load = img.complete ? Promise.resolve() : new Promise((resolve, reject) => {
+		img.addEventListener('load', resolve, {once: true});
+		img.addEventListener('error', reject, {once: true});
+	});
+	return load.then(() => {
+		if (img.naturalWidth === 0) throw new Error('Broken image')
+		// Decode off the main thread now, so the first draw doesn't stall
+		return img.decode().catch(() => {})
+	})
+}
+
+function isReady(img) {
+	if (img instanceof HTMLImageElement) return img.complete && img.naturalWidth > 0
+	return img !== undefined
+}
+
+// Intrinsic size: an image element's width may be its layout size
+function dims(img) {
+	return {
+		w : img.naturalWidth || img.width,
+		h : img.naturalHeight || img.height
 	}
 }
 
