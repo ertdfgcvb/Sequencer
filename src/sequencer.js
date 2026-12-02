@@ -161,8 +161,9 @@ class S{
 		const ca = cw / ch
 		const img = this.images[id]
 		// Skip images still loading or broken (drawImage throws on broken ones)
-		if (!img.complete || img.naturalWidth === 0) return
-		const ia = img.width / img.height
+		if (!isReady(img)) return
+		const {w: imgW, h: imgH} = dims(img)
+		const ia = imgW / imgH
 		let iw, ih
 
 		if (this.config.scaleMode == 'cover') {
@@ -182,8 +183,8 @@ class S{
 				iw = ih * ia
 			}
 		} else { //this.config.scaleMode == 'auto'
-			iw = img.width
-			ih = img.height
+			iw = imgW
+			ih = imgH
 		}
 
 		const ox = (cw/2 - iw/2)
@@ -191,7 +192,7 @@ class S{
 
 		this.ctx.clearRect(0, 0, cw, ch)                       // Clear background to support images with alpha
 		this.ctx.imageSmoothingEnabled = this.config.smoothing // Needs to be set before draw?
-		this.ctx.drawImage(img, 0, 0, img.width, img.height, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih))
+		this.ctx.drawImage(img, 0, 0, imgW, imgH, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih))
 	}
 
 	size(w, h) {
@@ -232,7 +233,8 @@ function imageLoad(self, e) {
 	// The canvas size is determined and set from the first image loaded:
 	if (e.id === 0) {
 		if(self.config.fitFirstImage) {
-			self.size(e.img.width, e.img.height)
+			const d = dims(e.img)
+			self.size(d.w, d.h)
 			self.config.fitFirstImage = false
 		}
 		// A later image may already be shown (showLoadedImages)
@@ -334,15 +336,14 @@ function absoluteMove(self, e) {
 function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallback) {
 	const concurrentLoads = Math.min(to - from, 6)
 	const pending = new Set()
+	const owned = new Set()
 	let next = from
 	let count = from
 
 	this.cancel = () => {
 		next = to
-		for (const img of pending) {
-			img.onload = img.onerror = null
-			img.src = ''
-		}
+		// Only abort images created here, not the ones passed in
+		for (const img of owned) if (pending.has(img)) img.src = ''
 		pending.clear()
 	}
 
@@ -351,7 +352,9 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 	function loadNext() {
 		if (next >= to) return
 		const id = next++
-		const img = new Image()
+		const item = list[id]
+		const own = typeof item === 'string'
+		const img = own ? new Image() : item
 		const done = () => {
 			if (count < to) {
 				loadNext()
@@ -371,17 +374,47 @@ function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallb
 			})
 			done()
 		}
-		// Decode off the main thread now, so the first draw doesn't stall
-		img.onload = e => img.decode().catch(() => {}).then(loaded)
-		img.onerror = e => {
+		const failed = () => {
 			if (!pending.delete(img)) return
-			console.error('Error with: ' + list[id])
+			console.error('Error with: ' + (own ? item : 'image ' + id))
 			count++
 			done()
 		}
-		img.src = list[id]
-		images[id] = img
 		pending.add(img)
+		if (own) {
+			owned.add(img)
+			img.src = item
+		}
+		images[id] = img
+		whenReady(img).then(loaded, failed)
+	}
+}
+
+// Resolves when an image element has loaded and decoded;
+// other sources (ImageBitmap, canvas) are ready as they are
+function whenReady(img) {
+	if (!(img instanceof HTMLImageElement)) return Promise.resolve()
+	const load = img.complete ? Promise.resolve() : new Promise((resolve, reject) => {
+		img.addEventListener('load', resolve, {once: true})
+		img.addEventListener('error', reject, {once: true})
+	})
+	return load.then(() => {
+		if (img.naturalWidth === 0) throw new Error('Broken image')
+		// Decode off the main thread now, so the first draw doesn't stall
+		return img.decode().catch(() => {})
+	})
+}
+
+function isReady(img) {
+	if (img instanceof HTMLImageElement) return img.complete && img.naturalWidth > 0
+	return img !== undefined
+}
+
+// Intrinsic size: an image element's width may be its layout size
+function dims(img) {
+	return {
+		w : img.naturalWidth || img.width,
+		h : img.naturalHeight || img.height
 	}
 }
 
