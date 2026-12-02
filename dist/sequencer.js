@@ -1,7 +1,3 @@
-const hasTouch = 'ontouchstart' in window || navigator.msMaxTouchPoints;
-
-var context = { hasTouch };
-
 // Returns an array of strings parsed from two filenames like
 // first : DSC00998.jpg
 // last  : DSC01112.jpg
@@ -14,6 +10,11 @@ function parse(first, last, every=1) {
 
 	// The output array to populate
 	const out = [];
+
+	if (!(every > 0)) {
+		warn("step must be greater than 0.");
+		return out
+	}
 
 	const a = last_number(first);
 	if (a === "") {
@@ -35,7 +36,8 @@ function parse(first, last, every=1) {
 		return out
 	}
 
-	const has_leading_zeroes = a.charAt(0) == 0 || b.charAt(0) == 0;
+	// A single '0' is not padding
+	const has_leading_zeroes = (a.length > 1 && a[0] == '0') || (b.length > 1 && b[0] == '0');
 	if (has_leading_zeroes && a.length != b.length) {
 		warn("wrong number of leading zeros.");
 		return out
@@ -102,40 +104,40 @@ function warn(msg) {
 
 const instances = [];
 
+const defaults = {
+	canvas           : null,
+	list             : [],
+	from             : '',
+	to               : '',
+	step             : 1,       // increment: to load only even images use 2, etc
+	scaleMode        : 'cover', // as in CSS3, can be: auto, cover, contain
+	direction        : 'x',     // mouse direction, can be x, -x, y, -y, applies only if playMode is 'drag' or 'hover'
+	playMode         : 'drag',  // none, drag, hover, auto    TODO: remove auto, add loop, pong, once
+	loop             : 'loop',  // loop, pong or none         TODO: remove
+	interval         : 0,       // interval in milliseconds between each frame, applies only if playMode is 'auto'
+	autoLoad         : 'all',   // all, first, none: triggers the loading of the queue immediatly, can be disabled to be triggered in a different moment
+	fitFirstImage    : false,   // resizes the canvas to the size of the first loaded image in the sequence
+	showLoadedImages : false,   // don't display images while loading
+	dragAmount       : 10,
+	hiDPI            : true,    // use hiDPI canvas
+	smoothing        : true,    // sets the context imageSmoothingEnabled flag
+};
+
 function make(cfg) {
-	const s = new S(cfg);
-	if (s !== false) instances.push(s);
+	const c = {...defaults, ...cfg};
+	if (c.from == '' && c.to == '' && c.list.length == 0) {
+		console.error("Missing filenames.");
+		return false
+	}
+	const s = new S(c);
+	instances.push(s);
 	return s
 }
 
 class S{
 
-	constructor(opts) {
-		const defaults = {
-			canvas           : null,
-			list             : [],
-			from             : '',
-			to               : '',
-			step             : 1,       // increment: to load only even images use 2, etc
-			scaleMode        : 'cover', // as in CSS3, can be: auto, cover, contain
-			direction        : 'x',     // mouse direction, can be x, -x, y, -y, applies only if playMode is 'drag' or 'hover'
-			playMode         : 'drag',  // none, drag, hover, auto    TODO: remove auto, add loop, pong, once
-			loop             : 'loop',  // loop, pong or none         TODO: remove
-			interval         : 0,       // interval in milliseconds between each frame, applies only if playMode is 'auto'
-			autoLoad         : 'all',   // all, first, none: triggers the loading of the queue immediatly, can be disabled to be triggered in a different moment
-			fitFirstImage    : false,   // resizes the canvas to the size of the first loaded image in the sequence
-			showLoadedImages : false,   // don't display images while loading
-			dragAmount       : 10,
-			hiDPI            : true,    // use hiDPI canvas
-			smoothing        : true,    // sets the context imageSmoothingEnabled flag
-		};
-
-		this.config = {...defaults, ...opts};
-
-		if (this.config.from == '' && this.config.to == '' && this.config.list.length == 0) {
-			console.error("Missing filenames.");
-			return false
-		}
+	constructor(config) {
+		this.config = config;
 
 		// create a default canvas in case none is added:
 		if (this.config.canvas === null) {
@@ -143,24 +145,30 @@ class S{
 			document.body.appendChild(c);
 			this.config.canvas = c;
 			this.config.fitFirstImage = true;
+			this.ownCanvas = true;
 		}
 
 		this.pointer = {x:0, y:0, down:false};
 		this.current = -1;
 		this.images = [];
 		this.directionSign = /-/.test(this.config.direction) ? -1 : 1;
+		this.axis = /y/.test(this.config.direction) ? 'y' : 'x';
 		this.lastLoaded = -1;
 		this.pongSign = 1;
+		this.loaders = [];
+		this.listeners = [];
+		this.raf = 0;
+		this.destroyed = false;
 		this.ctx = this.config.canvas.getContext('2d');
 		// Take the provided list or build one with 'from' and 'to'
 		this.list = this.config.list.length > 0 ?
-					this.config.list :
+					[...this.config.list] :
 					parse(this.config.from, this.config.to, this.config.step);
 
 		this.size(this.ctx.canvas.width, this.ctx.canvas.height);
 
 		if (this.config.autoLoad == 'first') {
-			new Preloader(this.images, [this.list.shift()], imageLoad.bind(null, this));
+			this.loaders.push(new Preloader(this.images, this.list, 0, 1, imageLoad.bind(null, this)));
 		} else if (this.config.autoLoad == 'all') {
 			this.load();
 		}
@@ -171,32 +179,49 @@ class S{
 			console.log("load() can be called only once.");
 		};
 
-		new Preloader(this.images, this.list, imageLoad.bind(null, this), queueComplete.bind(null, this));
+		this.loaders.push(new Preloader(this.images, this.list, this.images.length, this.list.length, imageLoad.bind(null, this), queueComplete.bind(null, this)));
 	}
 
 	run() {
-		const _move = context.hasTouch ? 'touchmove'  : 'mousemove';
-		const _down = context.hasTouch ? 'touchstart' : 'mousedown';
-		const _up   = context.hasTouch ? 'touchend'   : 'mouseup';
-
+		const c = this.ctx.canvas;
 		if (this.config.playMode === 'hover') {
-			this.ctx.canvas.addEventListener(_move, absoluteMove.bind(null, this));
+			c.style.touchAction = 'none'; // no scroll while scrubbing on touch
+			this.listen(c, 'pointermove', absoluteMove.bind(null, this));
 		} else if (this.config.playMode === 'drag') {
-			this.ctx.canvas.addEventListener(_move, relativeMove.bind(null, this));
-			this.ctx.canvas.addEventListener(_down, pointerDown.bind(null, this));
-			document.addEventListener(_up, pointerUp.bind(null, this));
+			c.style.touchAction = 'none';
+			this.listen(c, 'pointermove', relativeMove.bind(null, this));
+			this.listen(c, 'pointerdown', pointerDown.bind(null, this));
+			this.listen(c, 'pointerup', pointerUp.bind(null, this));
+			this.listen(c, 'pointercancel', pointerUp.bind(null, this));
 		} else if (this.config.playMode === 'auto') {
 			let pt = 0;
 			const loop = t => {
 				const dt = t - pt;
 				if (dt >= this.config.interval) {
 					this.nextImage();
-					pt = Math.max(t, t - (dt - this.config.interval));
+					// Keep the remainder to avoid drift
+					pt = this.config.interval > 0 ? t - dt % this.config.interval : t;
 				}
-				requestAnimationFrame(loop);
+				this.raf = requestAnimationFrame(loop);
 			};
-			requestAnimationFrame(loop);
+			this.raf = requestAnimationFrame(loop);
 		}
+	}
+
+	listen(el, type, fn) {
+		el.addEventListener(type, fn);
+		this.listeners.push([el, type, fn]);
+	}
+
+	destroy() {
+		this.destroyed = true;
+		for (const l of this.loaders) l.cancel();
+		cancelAnimationFrame(this.raf);
+		for (const [el, type, fn] of this.listeners) el.removeEventListener(type, fn);
+		this.listeners = [];
+		if (this.ownCanvas) this.ctx.canvas.remove();
+		const i = instances.indexOf(this);
+		if (i != -1) instances.splice(i, 1);
 	}
 
 	nextImage(loop) {
@@ -208,22 +233,31 @@ class S{
 				this.current = this.images.length-1;
 			} else if (this.current <= 0) {
 				this.pongSign = 1;
+		this.loaders = [];
+		this.listeners = [];
+		this.raf = 0;
+		this.destroyed = false;
 				this.current = 0;
 			}
 			this.drawImage(this.current);
+		} else if (loop === 'none') {
+			if (this.current >= this.images.length - 1) return
+			this.drawImage(++this.current);
 		} else {
-			this.drawImage(++this.current % this.images.length); //loop
+			this.current = (this.current + 1) % this.images.length;
+			this.drawImage(this.current);
 		}
 	}
 
 	drawImage(id) {
 		if (id === undefined) id = this.current;
-		if (id < 0 || id >= this.images.length) return
-		const r = this.config.hiDPI ? window.devicePixelRatio : 1;
-		const cw = this.ctx.canvas.width / r;
-		const ch = this.ctx.canvas.height / r;
+		if (!(id >= 0 && id < this.images.length)) return // also catches NaN
+		const cw = this.w;
+		const ch = this.h;
 		const ca = cw / ch;
 		const img = this.images[id];
+		// Skip images still loading or broken (drawImage throws on broken ones)
+		if (!img.complete || img.naturalWidth === 0) return
 		const ia = img.width / img.height;
 		let iw, ih;
 
@@ -251,21 +285,22 @@ class S{
 		const ox = (cw/2 - iw/2);
 		const oy = (ch/2 - ih/2);
 
-		this.ctx.save();
-		this.ctx.scale(r, r);
 		this.ctx.clearRect(0, 0, cw, ch);                       // Clear background to support images with alpha
 		this.ctx.imageSmoothingEnabled = this.config.smoothing; // Needs to be set before draw?
 		this.ctx.drawImage(img, 0, 0, img.width, img.height, Math.floor(ox), Math.floor(oy), Math.ceil(iw), Math.ceil(ih));
-		this.ctx.restore();
 	}
 
 	size(w, h) {
 		const r = this.config.hiDPI ? window.devicePixelRatio : 1;
 		const c = this.ctx.canvas;
-		c.width = w * r;
-		c.height = h * r;
+		c.width = Math.round(w * r);
+		c.height = Math.round(h * r);
 		c.style.width = w + 'px';
 		c.style.height = h + 'px';
+		this.w = w;
+		this.h = h;
+		// Resizing resets the context, so the transform is set once here
+		this.ctx.setTransform(c.width / w, 0, 0, c.height / h, 0, 0);
 		this.drawImage();
 	}
 }
@@ -273,7 +308,9 @@ class S{
 // -- Callback functions for the sequencer object -----------------------------------
 
 function imageLoad(self, e) {
+	if (self.destroyed) return
 	if (e.id > self.lastLoaded && self.config.showLoadedImages) { // to not have a back and forward hickup… but some images will be skipped
+		self.current = e.id;
 		self.drawImage(e.id);
 		self.lastLoaded = e.id;
 	}
@@ -294,8 +331,11 @@ function imageLoad(self, e) {
 			self.size(e.img.width, e.img.height);
 			self.config.fitFirstImage = false;
 		}
-		self.drawImage(0);
-		self.current = 0; // TODO: could be better
+		// A later image may already be shown (showLoadedImages)
+		if (self.current < 0) {
+			self.current = 0;
+			self.drawImage(0);
+		}
 	}
 }
 
@@ -315,60 +355,43 @@ function queueComplete(self, e) {
 	}
 }
 
-function pointerDown(self, e) {
-	let ox, oy;
-	if (e.touches) {
-		ox = e.touches[0].pageX - e.touches[0].target.offsetLeft;
-		oy = e.touches[0].pageY - e.touches[0].target.offsetTop;
-	} else {
-		ox = e.offsetX;
-		oy = e.offsetY;
-	}
+function pointerPos(self, e) {
+	const r = self.ctx.canvas.getBoundingClientRect();
+	return {x: e.clientX - r.left, y: e.clientY - r.top}
+}
 
+function pointerDown(self, e) {
+	if (!e.isPrimary) return
+	// Keep receiving moves when the pointer leaves the canvas
+	self.ctx.canvas.setPointerCapture(e.pointerId);
+	const p = pointerPos(self, e);
 	self.pointer = {
-		x    : ox,
-		y    : oy,
+		x    : p.x,
+		y    : p.y,
 		down : true,
 		currentId : self.current // TODO: this is a hack and needs a better solution...
 	};
 }
 
 function pointerUp(self, e) {
-	self.pointer.down = false;
+	if (e.isPrimary) self.pointer.down = false;
 }
 
 function relativeMove(self, e) {
-	if (!self.pointer.down) return
+	if (!self.pointer.down || !e.isPrimary) return
 
 	const t = self.images.length;
+	const p = pointerPos(self, e);
 
-	let ox, oy;
-	if (e.touches) {
-		ox = e.touches[0].pageX - e.touches[0].target.offsetLeft;
-		oy = e.touches[0].pageY - e.touches[0].target.offsetTop;
-	} else {
-		ox = e.offsetX;
-		oy = e.offsetY;
-	}
-
-	let dist = 0;
-	if (/x/.test(self.config.direction)) {
-		dist = (ox - self.pointer.x) * self.directionSign;
-	} else if (/y/.test(self.config.direction)) {
-		dist = (oy - self.pointer.y) * self.directionSign;
-	}
+	const dist = (p[self.axis] - self.pointer[self.axis]) * self.directionSign;
 
 	let id = self.pointer.currentId + Math.floor(dist / self.config.dragAmount);
-	if (id < 0) id = t - (-id % t);
-	else if (id > t) id = id % t;
+	id = (id % t + t) % t;
 
 	if (id != self.current) {
 		self.drawImage(id);
 		self.current = id;
 	}
-
-	// remove bounce on mobile
-	e.preventDefault();
 }
 
 function constrain(v, a, b){
@@ -378,80 +401,74 @@ function constrain(v, a, b){
 }
 
 function absoluteMove(self, e) {
+	if (!e.isPrimary) return
 
 	const t = self.images.length;
-	const r = self.config.hiDPI ? window.devicePixelRatio : 1;
-
-	let ox, oy;
-	if (e.touches) {
-		ox = e.touches[0].pageX - e.touches[0].target.offsetLeft;
-		oy = e.touches[0].pageY - e.touches[0].target.offsetTop;
-	} else {
-		ox = e.offsetX;
-		oy = e.offsetY;
-	}
-
-	let m, w;
-	if (self.config.direction == 'x') {
-		w = self.ctx.canvas.width / r;
-		m = ox;
-	} else if (self.config.direction == '-x') {
-		w = self.ctx.canvas.width / r;
-		m = w - ox - 1;
-	} else if (self.config.direction == 'y') {
-		w = self.ctx.canvas.height / r;
-		m = oy;
-	} else if (self.config.direction == '-y') {
-		w = self.ctx.canvas.height / r;
-		m = w - oy - 1;
-	}
+	const r = self.ctx.canvas.getBoundingClientRect();
+	const w = self.axis == 'x' ? r.width : r.height;
+	let m = self.axis == 'x' ? e.clientX - r.left : e.clientY - r.top;
+	if (self.directionSign < 0) m = w - m - 1;
 
 	const id = constrain(Math.floor(m / w * t), 0, t - 1);
 	if (id != self.current) {
 		self.drawImage(id);
 		self.current = id;
 	}
-
-	// remove bounce on mobile
-	e.preventDefault();
 }
 
 // TODO: break out in own module
-function Preloader(arrayToPopulate, fileList, imageLoadCallback, queueCompleteCallbak) {
-	const concurrentLoads = Math.min(fileList.length, 4);
-	let current = arrayToPopulate.length - 1; // id: order in array
-	let count = arrayToPopulate.length;       // count: count of image loaded... can be out of sync of id.
+// Loads list[from..to-1] into images[from..to-1]
+function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallback) {
+	const concurrentLoads = Math.min(to - from, 6);
+	const pending = new Set();
+	let next = from;
+	let count = from;
+
+	this.cancel = () => {
+		next = to;
+		for (const img of pending) {
+			img.onload = img.onerror = null;
+			img.src = '';
+		}
+		pending.clear();
+	};
+
 	for (let i=0; i<concurrentLoads; i++) loadNext();
 
 	function loadNext() {
-		if (current >= fileList.length -1) return
-		current++;
-
-		//console.log('Loading ' + fileList[current] + '...')
+		if (next >= to) return
+		const id = next++;
 		const img = new Image();
-		img.src = fileList[current]
-		;(function(id) {    // TODO: fix
-			img.onload = e => {
-				if (typeof imageLoadCallback === 'function') imageLoadCallback({
-					id    : id,
-					img   : img,
-					count : ++count,
-					total : fileList.length
+		const done = () => {
+			if (count < to) {
+				loadNext();
+			} else if (typeof queueCompleteCallback === 'function') {
+				queueCompleteCallback({
+					total : list.length
 				});
-				if (count < fileList.length ) {
-					loadNext();
-				}
-				if (count == fileList.length) {
-					if (typeof queueCompleteCallbak === 'function') queueCompleteCallbak({
-						total : fileList.length
-					});
-				}
-			};
-			img.onerror = e => {
-				console.error('Error with: ' + fileList[id]);
-			};
-		})(current);
-		arrayToPopulate.push(img);
+			}
+		};
+		const loaded = () => {
+			if (!pending.delete(img)) return // cancelled
+			if (typeof imageLoadCallback === 'function') imageLoadCallback({
+				id    : id,
+				img   : img,
+				count : ++count,
+				total : list.length
+			});
+			done();
+		};
+		// Decode off the main thread now, so the first draw doesn't stall
+		img.onload = e => img.decode().catch(() => {}).then(loaded);
+		img.onerror = e => {
+			if (!pending.delete(img)) return
+			console.error('Error with: ' + list[id]);
+			count++;
+			done();
+		};
+		img.src = list[id];
+		images[id] = img;
+		pending.add(img);
 	}
 }
 
