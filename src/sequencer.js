@@ -141,10 +141,6 @@ class S{
 				this.current = this.images.length-1
 			} else if (this.current <= 0) {
 				this.pongSign = 1
-		this.loaders = []
-		this.listeners = []
-		this.raf = 0
-		this.destroyed = false
 				this.current = 0
 			}
 			this.drawImage(this.current)
