@@ -328,7 +328,7 @@ function absoluteMove(self, e) {
 // TODO: break out in own module
 // Loads list[from..to-1] into images[from..to-1]
 function Preloader(images, list, from, to, imageLoadCallback, queueCompleteCallback) {
-	const concurrentLoads = Math.min(to - from, 4)
+	const concurrentLoads = Math.min(to - from, 6)
 	const pending = new Set()
 	let next = from
 	let count = from
