@@ -31,7 +31,8 @@ export function parse(first, last, every=1) {
 		return out
 	}
 
-	const has_leading_zeroes = a.charAt(0) == 0 || b.charAt(0) == 0
+	// A single '0' is not padding
+	const has_leading_zeroes = (a.length > 1 && a[0] == '0') || (b.length > 1 && b[0] == '0')
 	if (has_leading_zeroes && a.length != b.length) {
 		warn("wrong number of leading zeros.")
 		return out
