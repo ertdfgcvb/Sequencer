@@ -61,7 +61,7 @@ const s4 = Sequencer.make({
 	from     : 'sequences/parisienne/dsc09467.jpg',
 	to       : 'sequences/parisienne/dsc09563.jpg',
 	playMode : 'hover',
-	area     : {x:160, y:440, w:620, h:130},
+	area     : {x:200, y:440, w:580, h:130},
 	showArea : true,
 })
 ```
